@@ -7,16 +7,21 @@ mod tests;
 aoc_main!();
 
 fn part_1(input: &[String]) -> i64 {
-    let occurrences = get_occurrences(input);
-    let mut common_vec: Vec<(&i64, &usize)> = occurrences.iter().collect();
-    common_vec.sort_unstable_by_key(|a| Reverse(a.1));
-    common_vec.iter().take(3).fold(1, |acc, e| acc * e.0)
+    get_common(input, |a| Reverse(*a.1))
 }
 
 fn part_2(input: &[String]) -> i64 {
+    get_common(input, |a| *a.1)
+}
+
+fn get_common<K, F>(input: &[String], cmp_f: F) -> i64
+where
+    F: FnMut(&(&i64, &usize)) -> K,
+    K: Ord,
+{
     let occurrences = get_occurrences(input);
     let mut common_vec: Vec<(&i64, &usize)> = occurrences.iter().collect();
-    common_vec.sort_unstable_by_key(|a| a.1);
+    common_vec.sort_unstable_by_key(cmp_f);
     common_vec.iter().take(3).fold(1, |acc, e| acc * e.0)
 }
 

@@ -7,11 +7,13 @@ mod tests {
     fn sample_input() {
         (1..=4).for_each(|i| {
             let input = get_input(&format!("sample-input-{}.txt", i));
+            println!("Testing test case {}", i);
             assert_eq!(part_1(&input), 1);
         });
 
         (5..=8).for_each(|i| {
             let input = get_input(&format!("sample-input-{}.txt", i));
+            println!("Testing test case {}", i);
             assert_eq!(part_1(&input), 2);
         });
 
@@ -25,7 +27,7 @@ mod tests {
     #[test]
     fn puzzle_input() {
         let input = get_input("puzzle-input.txt");
-        assert_eq!(part_1(&input), 41573070);
+        assert_eq!(part_1(&input), 392);
         //assert_eq!(part_2(&input), 171338496);
     }
 }

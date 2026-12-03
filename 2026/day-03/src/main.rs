@@ -39,11 +39,7 @@ fn parse_map(input: &[String]) -> Vec<Vec<bool>> {
 fn get_side_candidates(start: Coordinate, map: &[Vec<bool>]) -> Vec<usize> {
     let mut candidates = Vec::new();
 
-    for (c_col_idx, candidate) in map[start.row].iter().enumerate() {
-        if c_col_idx <= start.col {
-            continue;
-        }
-
+    for (c_col_idx, candidate) in map[start.row].iter().enumerate().skip(start.col + 1) {
         if *candidate {
             candidates.push(c_col_idx);
         }
@@ -55,15 +51,8 @@ fn get_side_candidates(start: Coordinate, map: &[Vec<bool>]) -> Vec<usize> {
 fn get_all_side_candidates(start: Coordinate, map: &[Vec<bool>]) -> Vec<Coordinate> {
     let mut candidates = Vec::new();
 
-    for (c_row_idx, candidate_row) in map.iter().enumerate() {
-        if c_row_idx < start.row {
-            continue;
-        }
-        for (c_col_idx, candidate) in candidate_row.iter().enumerate() {
-            if c_col_idx <= start.col {
-                continue;
-            }
-
+    for (c_row_idx, candidate_row) in map.iter().enumerate().skip(start.row) {
+        for (c_col_idx, candidate) in candidate_row.iter().enumerate().skip(start.col + 1) {
             if *candidate {
                 candidates.push(Coordinate {
                     row: c_row_idx,

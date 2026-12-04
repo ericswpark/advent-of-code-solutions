@@ -25,25 +25,22 @@ fn constructable(barcode: &str, chunk_len: usize) -> bool {
     let binding = barcode.chars().collect::<Vec<char>>();
     let chunks: Vec<_> = binding.chunks(chunk_len).collect();
 
-    for chunk in chunks.iter() {
-        for cmp_chunk in chunks.iter() {
-            for (cidx, ch) in chunk.iter().enumerate() {
-                for (didx, dch) in cmp_chunk.iter().enumerate() {
-                    if cidx >= cmp_chunk.len() || didx >= chunk.len() {
-                        break;
-                    }
-
-                    if cidx != didx || *ch == '?' || *dch == '?' {
-                        continue;
-                    }
-
-                    if *ch != *dch {
-                        return false;
-                    }
+    // For each column, see if all letters match (or are wildcards)
+    (0..chunk_len).all(|idx| {
+        let letters: Vec<char> = chunks
+            .iter()
+            .map(|chunk| {
+                if idx < chunk.len() {
+                    Some(chunk[idx])
+                } else {
+                    None
                 }
-            }
-        }
-    }
-
-    true
+            })
+            .flatten()
+            .filter(|&c| c != '?')
+            .collect();
+        letters
+            .first()
+            .map_or(true, |first| letters.iter().all(|other| other == first))
+    })
 }

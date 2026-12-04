@@ -54,11 +54,7 @@ fn constructable(barcode: &str, chunk_len: usize) -> bool {
                         break;
                     }
 
-                    if cidx != didx {
-                        continue;
-                    }
-
-                    if *ch == '?' || *dch == '?' {
+                    if cidx != didx || *ch == '?' || *dch == '?' {
                         continue;
                     }
 

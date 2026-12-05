@@ -8,7 +8,7 @@ mod tests;
 
 aoc_main!();
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Button {
     operation: Operation,
     amount: Option<i64>,
@@ -42,13 +42,13 @@ fn part_1(input: &[String]) -> i64 {
     let mut numbers: HashSet<i64> = HashSet::new();
 
     for b1 in &buttons {
-        numbers.insert(microwave(&[b1]));
+        numbers.insert(microwave(0, &[*b1]));
 
         for b2 in &buttons {
-            numbers.insert(microwave(&[b1, b2]));
+            numbers.insert(microwave(0, &[*b1, *b2]));
 
             for b3 in &buttons {
-                numbers.insert(microwave(&[b1, b2, b3]));
+                numbers.insert(microwave(0, &[*b1, *b2, *b3]));
             }
         }
     }
@@ -57,7 +57,34 @@ fn part_1(input: &[String]) -> i64 {
 }
 
 fn part_2(input: &[String]) -> i64 {
-    todo!()
+    let buttons = get_buttons(&input[0]);
+    let mut numbers: HashSet<i64> = HashSet::new();
+    numbers.insert(0);
+
+    loop {
+        let mut found = false;
+        buttons.iter().for_each(|button| {
+            let mut new_numbers = HashSet::new();
+            numbers.iter().for_each(|num| {
+                let new = microwave(*num, &[*button]);
+
+                if new > 9999 {
+                    return;
+                }
+
+                if !numbers.contains(&new) {
+                    found = true;
+                    new_numbers.insert(new);
+                }
+            });
+
+            numbers.extend(new_numbers);
+        });
+        if !found {
+            break;
+        }
+    }
+    numbers.into_iter().sum()
 }
 
 fn get_buttons(s: &str) -> Vec<Button> {
@@ -115,8 +142,8 @@ fn get_buttons(s: &str) -> Vec<Button> {
         .collect()
 }
 
-fn microwave(buttons: &[&Button]) -> i64 {
-    let mut result = 0;
+fn microwave(start: i64, buttons: &[Button]) -> i64 {
+    let mut result = start;
 
     for button in buttons {
         match button.operation {

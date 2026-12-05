@@ -16,17 +16,6 @@ struct Button {
     to: Option<i64>,
 }
 
-impl Button {
-    fn new(op: Operation) -> Self {
-        Button {
-            operation: op,
-            amount: None,
-            from: None,
-            to: None,
-        }
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Operation {
     Append,

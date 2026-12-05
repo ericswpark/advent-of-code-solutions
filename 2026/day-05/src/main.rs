@@ -30,18 +30,15 @@ fn part_1(input: &[String]) -> i64 {
     let buttons = get_buttons(&input[0]);
     let mut numbers: HashSet<i64> = HashSet::new();
 
-    for b1 in &buttons {
-        numbers.insert(microwave(0, &[*b1]));
-
-        for b2 in &buttons {
-            numbers.insert(microwave(0, &[*b1, *b2]));
-
-            for b3 in &buttons {
-                numbers.insert(microwave(0, &[*b1, *b2, *b3]));
-            }
-        }
-    }
-
+    buttons.iter().for_each(|&b1| {
+        numbers.insert(microwave(0, &[b1]));
+        buttons.iter().for_each(|&b2| {
+            numbers.insert(microwave(0, &[b1, b2]));
+            buttons.iter().for_each(|&b3| {
+                numbers.insert(microwave(0, &[b1, b2, b3]));
+            });
+        });
+    });
     numbers.into_iter().sum()
 }
 

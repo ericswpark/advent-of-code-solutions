@@ -38,18 +38,24 @@ fn part_1(input: &[String]) -> i64 {
     keys[0]
 }
 
-const TARGET: i64 = 2026;
-
 fn part_2(input: &[String]) -> String {
-    let lights: HashMap<i64, HashSet<i64>> = get_light_graph(input);
-
-    // Set up known coordinates
-    let mut known_coordinates: HashMap<i64, (i64, i64)> =
+    // Hardcoded for actual puzzle, please use `pt2_inner` for sample input
+    let known_coordinates: HashMap<i64, (i64, i64)> =
         HashMap::from([(1, (47, 30)), (2, (29, 59)), (3, (56, 35))]);
+    pt2_inner(input, &known_coordinates, 2026)
+}
+
+fn pt2_inner(
+    input: &[String],
+    known_coordinates: &HashMap<i64, (i64, i64)>,
+    target: i64,
+) -> String {
+    let mut known_coordinates = known_coordinates.to_owned();
+    let lights: HashMap<i64, HashSet<i64>> = get_light_graph(input);
 
     loop {
         // Is it solvable yet?
-        let candidates = get_possible_points(&lights, &known_coordinates, TARGET);
+        let candidates = get_possible_points(&lights, &known_coordinates, target);
         if candidates.len() == 1 {
             let answer = candidates[0];
             return format!("{},{}", answer.0, answer.1);
@@ -57,7 +63,7 @@ fn part_2(input: &[String]) -> String {
 
         // Find any point that results in one candidate and add it to the known coordinates
         for light in lights.keys() {
-            if *light == TARGET {
+            if *light == target {
                 continue;
             }
 

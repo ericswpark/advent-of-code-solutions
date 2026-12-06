@@ -86,7 +86,7 @@ fn get_possible_points(
     let solver = Solver::new();
 
     for known_coordinate in known_coordinates {
-        let dist = get_distance(&lights, *known_coordinate.0, point);
+        let dist = get_distance(lights, *known_coordinate.0, point);
         solver.assert(
             (abs(&(&x - known_coordinate.1.0)) + abs(&(&y - known_coordinate.1.1))).eq(dist),
         );
@@ -118,12 +118,12 @@ fn get_light_graph(input: &[String]) -> HashMap<i64, HashSet<i64>> {
 
         lights
             .entry(source_light)
-            .or_insert(HashSet::new())
+            .or_default()
             .extend(&other_lights);
         other_lights.iter().for_each(|&ol| {
             lights
                 .entry(ol)
-                .or_insert(HashSet::new())
+                .or_default()
                 .insert(source_light);
         });
     }

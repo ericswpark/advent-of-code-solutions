@@ -61,10 +61,6 @@ fn part_2(input: &[String]) -> String {
 
             let candidates = get_possible_points(&lights, &known_coordinates, *light);
             if candidates.len() == 1 {
-                println!(
-                    "Found single coord at {}, position {:?}",
-                    *light, candidates[0]
-                );
                 known_coordinates.insert(*light, candidates[0]);
                 break;
             }

@@ -38,6 +38,8 @@ fn part_1(input: &[String]) -> i64 {
     keys[0]
 }
 
+const TARGET: i64 = 2026;
+
 fn part_2(input: &[String]) -> String {
     let lights: HashMap<i64, HashSet<i64>> = get_light_graph(input);
 
@@ -47,7 +49,7 @@ fn part_2(input: &[String]) -> String {
 
     loop {
         // Is it solvable yet?
-        let candidates = get_possible_points(&lights, &known_coordinates, 2026);
+        let candidates = get_possible_points(&lights, &known_coordinates, TARGET);
         if candidates.len() == 1 {
             let answer = candidates[0];
             return format!("{},{}", answer.0, answer.1);
@@ -55,7 +57,7 @@ fn part_2(input: &[String]) -> String {
 
         // Find any point that results in one candidate and add it to the known coordinates
         for light in lights.keys() {
-            if *light == 2026 {
+            if *light == TARGET {
                 continue;
             }
 

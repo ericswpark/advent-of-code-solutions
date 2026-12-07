@@ -2,7 +2,6 @@ use std::collections::{HashMap, HashSet};
 
 use helpers::*;
 use pathfinding::directed::dijkstra::dijkstra;
-use z3::{Solver, ast::Int};
 
 mod tests;
 
@@ -92,28 +91,35 @@ fn get_possible_points(
     known_coordinates: &HashMap<i64, (i64, i64)>,
     point: i64,
 ) -> Vec<(i64, i64)> {
-    let x = Int::fresh_const("x");
-    let y = Int::fresh_const("y");
-    let solver = Solver::new();
+    let points_per_coordinate: Vec<Vec<(i64, i64)>> = known_coordinates
+        .iter()
+        .map(|kc| {
+            let d = get_distance(lights, *kc.0, point);
+            // Find all possible points that is d distance away from the current point
+            let mut possible_points = Vec::new();
+            let current_point = kc.1;
 
-    for known_coordinate in known_coordinates {
-        let dist = get_distance(lights, *known_coordinate.0, point);
-        solver.assert(
-            (abs(&(&x - known_coordinate.1.0)) + abs(&(&y - known_coordinate.1.1))).eq(dist),
-        );
+            for x in (current_point.0 - d)..=(current_point.0 + d) {
+                for y in (current_point.1 - d)..=(current_point.1 + d) {
+                    if d == (current_point.0 - x).abs() + (current_point.1 - y).abs() {
+                        possible_points.push((x, y));
+                    }
+                }
+            }
+            possible_points
+        })
+        .collect();
+
+    let mut common_points: HashSet<(i64, i64)> = HashSet::new();
+    for point in &points_per_coordinate[0] {
+        common_points.insert(*point);
     }
 
-    solver
-        .solutions([x, y], false)
-        .map(|s| {
-            let parts: Vec<i64> = s.iter().map(Int::as_i64).map(Option::unwrap).collect();
-            (parts[0], parts[1])
-        })
-        .collect()
-}
+    for remaining_possible_points in points_per_coordinate.iter().skip(1) {
+        common_points.retain(|point| remaining_possible_points.contains(point));
+    }
 
-fn abs(x: &Int) -> Int {
-    x.ge(0).ite(x, &-x)
+    common_points.into_iter().collect()
 }
 
 fn get_light_graph(input: &[String]) -> HashMap<i64, HashSet<i64>> {
@@ -132,10 +138,7 @@ fn get_light_graph(input: &[String]) -> HashMap<i64, HashSet<i64>> {
             .or_default()
             .extend(&other_lights);
         other_lights.iter().for_each(|&ol| {
-            lights
-                .entry(ol)
-                .or_default()
-                .insert(source_light);
+            lights.entry(ol).or_default().insert(source_light);
         });
     }
 

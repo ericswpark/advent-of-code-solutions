@@ -51,6 +51,11 @@ fn pt2_inner(
     target: i64,
 ) -> String {
     let mut known_coordinates = known_coordinates.to_owned();
+    let mut known_lights: HashSet<i64> = HashSet::new();
+    known_coordinates.keys().for_each(|&kc| {
+        known_lights.insert(kc);
+    });
+
     let lights: HashMap<i64, HashSet<i64>> = get_light_graph(input);
 
     loop {
@@ -67,9 +72,15 @@ fn pt2_inner(
                 continue;
             }
 
+            // Skip if we've seen this light
+            if known_lights.contains(light) {
+                continue;
+            }
+
             let candidates = get_possible_points(&lights, &known_coordinates, *light);
             if candidates.len() == 1 {
                 known_coordinates.insert(*light, candidates[0]);
+                known_lights.insert(*light);
                 break;
             }
         }

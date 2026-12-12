@@ -1,4 +1,7 @@
-use std::{fmt::Display, ops::Add};
+use std::{
+    fmt::Display,
+    ops::{Add, Sub},
+};
 
 use bimap::BiMap;
 
@@ -22,6 +25,17 @@ impl Add for Coordinate {
     }
 }
 
+impl Sub for Coordinate {
+    type Output = Self;
+
+    fn sub(self, rhs: Self) -> Self::Output {
+        Self {
+            x: rhs.x - self.x,
+            y: rhs.y - self.y,
+        }
+    }
+}
+
 impl Coordinate {
     fn between(a: Self, b: Self) -> Self {
         let sum = a + b;
@@ -29,6 +43,18 @@ impl Coordinate {
             x: sum.x / 2,
             y: sum.y / 2,
         }
+    }
+
+    // return - a - b
+    fn to_left_by(a: Self, b: Self) -> Self {
+        let delta = b - a;
+        a - delta
+    }
+
+    // a - b - return
+    fn to_right_by(a: Self, b: Self) -> Self {
+        let delta = b - a;
+        b + delta
     }
 }
 
@@ -50,15 +76,17 @@ aoc_main!();
 fn part_1(input: &[String]) -> String {
     let instructions = get_instructions(input);
 
-    let map = construct_map(&instructions);
-
-    let shovel_coordinate = map.get_by_right("SHOVEL").unwrap();
-
-    shovel_coordinate.to_string()
+    const FINAL_TARGET: &str = "SHOVEL";
+    let map = construct_map(&instructions, FINAL_TARGET);
+    map.get_by_right(FINAL_TARGET).unwrap().to_string()
 }
 
 fn part_2(input: &[String]) -> String {
-    todo!();
+    let instructions = get_instructions(input);
+
+    const FINAL_TARGET: &str = "X";
+    let map = construct_map(&instructions, FINAL_TARGET);
+    map.get_by_right(FINAL_TARGET).unwrap().to_string()
 }
 
 fn parse_line(s: &str) -> Instruction {
@@ -107,7 +135,10 @@ fn get_instructions(input: &[String]) -> Vec<Instruction> {
     input.iter().map(|line| parse_line(line)).collect()
 }
 
-fn construct_map(instructions: &[Instruction]) -> BiMap<Coordinate, &str> {
+fn construct_map<'a>(
+    instructions: &'a [Instruction],
+    final_target: &'static str,
+) -> BiMap<Coordinate, &'a str> {
     let mut map = BiMap::<Coordinate, &str>::new();
 
     // First go through all At instructions since they are easy
@@ -128,7 +159,7 @@ fn construct_map(instructions: &[Instruction]) -> BiMap<Coordinate, &str> {
         .collect();
 
     while !remaining_instructions.is_empty() {
-        if map.contains_right("SHOVEL") {
+        if map.contains_right(final_target) {
             break;
         }
 
@@ -139,17 +170,46 @@ fn construct_map(instructions: &[Instruction]) -> BiMap<Coordinate, &str> {
                 if let Some(from_coordinate) = map.get_by_right(from.as_str()) {
                     let target_coordinate = *from_coordinate + *delta;
                     map.insert(target_coordinate, target);
+                    return false;
+                } else if let Some(target_coordinate) = map.get_by_right(target.as_str()) {
+                    let from_coordinate = *target_coordinate + *delta;
+                    map.insert(from_coordinate, from);
+                    return false;
                 }
-                !map.contains_right(from.as_str())
+                true
             }
             Instruction::Between(target, a, b) => {
-                if let Some(a_coordinate) = map.get_by_right(a.as_str())
-                    && let Some(b_coordinate) = map.get_by_right(b.as_str())
+                let target_coordinate = map.get_by_right(target.as_str());
+                let a_coordinate = map.get_by_right(a.as_str());
+                let b_coordinate = map.get_by_right(b.as_str());
+
+                if [target_coordinate, a_coordinate, b_coordinate]
+                    .iter()
+                    .filter(|x| x.is_some())
+                    .count()
+                    >= 2
                 {
-                    let target_coordinate = Coordinate::between(*a_coordinate, *b_coordinate);
-                    map.insert(target_coordinate, target);
+                    if target_coordinate.is_none() {
+                        let target_coordinate =
+                            Coordinate::between(*a_coordinate.unwrap(), *b_coordinate.unwrap());
+                        map.insert(target_coordinate, target);
+                    } else if a_coordinate.is_none() {
+                        let a_coordinate = Coordinate::to_left_by(
+                            *target_coordinate.unwrap(),
+                            *b_coordinate.unwrap(),
+                        );
+                        map.insert(a_coordinate, a);
+                    } else if b_coordinate.is_none() {
+                        let b_coordinate = Coordinate::to_right_by(
+                            *a_coordinate.unwrap(),
+                            *target_coordinate.unwrap(),
+                        );
+                        map.insert(b_coordinate, b);
+                    }
+
+                    return false;
                 }
-                !(map.contains_right(a.as_str()) && map.contains_right(b.as_str()))
+                true
             }
         });
     }

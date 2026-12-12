@@ -1,4 +1,5 @@
 use std::{
+    collections::HashMap,
     fmt::Display,
     ops::{Add, Sub},
 };
@@ -6,6 +7,7 @@ use std::{
 use bimap::BiMap;
 
 use helpers::*;
+use z3::{Solver, ast::Int};
 mod tests;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -85,8 +87,7 @@ fn part_2(input: &[String]) -> String {
     let instructions = get_instructions(input);
 
     const FINAL_TARGET: &str = "X";
-    let map = construct_map(&instructions, FINAL_TARGET);
-    map.get_by_right(FINAL_TARGET).unwrap().to_string()
+    solve_for(&instructions, FINAL_TARGET).to_string()
 }
 
 fn parse_line(s: &str) -> Instruction {
@@ -215,4 +216,72 @@ fn construct_map<'a>(
     }
 
     map
+}
+
+fn solve_for(instructions: &[Instruction], final_target: &'static str) -> Coordinate {
+    // letter, bool (x: true, y: false) -> Z3 Int
+    let mut z3_const_map: HashMap<(String, bool), Int> = HashMap::new();
+    let solver = Solver::new();
+
+    let mut get_int_entry = |target: &str, x: bool| {
+        z3_const_map
+            .entry((target.to_string(), x))
+            .or_insert(Int::fresh_const(&format!(
+                "{}_{}",
+                target,
+                if x { 'x' } else { 'y' }
+            )))
+            .clone()
+    };
+
+    let mut get_int_pair = |target: &str| (get_int_entry(target, true), get_int_entry(target, false));
+
+    for instruction in instructions {
+        match &instruction {
+            Instruction::At(target, coordinate) => {
+                let (target_x, target_y) = get_int_pair(target);
+                solver.assert(target_x.eq(coordinate.x));
+                solver.assert(target_y.eq(coordinate.y));
+            }
+            Instruction::From(target, delta, from) => {
+                let (target_x, target_y) = get_int_pair(target);
+                let (from_x, from_y) = get_int_pair(from);
+                solver.assert((&target_x - &from_x).eq(delta.x));
+                solver.assert((&target_y - &from_y).eq(delta.y));
+            }
+            Instruction::Between(target, a, b) => {
+                let (target_x, target_y) = get_int_pair(target);
+                let (a_x, a_y) = get_int_pair(a);
+                let (b_x, b_y) = get_int_pair(b);
+
+                solver.assert(((&a_x + &b_x)).eq(&target_x * 2));
+                solver.assert(((&a_y + &b_y)).eq(&target_y * 2));
+            }
+        }
+    }
+
+    let final_target_x = z3_const_map.get(&(final_target.to_string(), true)).unwrap();
+    let final_target_y = z3_const_map.get(&(final_target.to_string(), true)).unwrap();
+
+    println!("encoded all equations, asking to solve...");
+
+    let solutions: Vec<_> = solver
+        .solutions([final_target_x, final_target_y], false)
+        .collect();
+
+    if solutions.len() > 1 {
+        println!("{:?}", solutions);
+        panic!("more than one solution found for {}", final_target);
+    }
+
+    let solution: Vec<i64> = solutions
+        .first()
+        .unwrap()
+        .iter()
+        .map(Int::as_i64)
+        .map(Option::unwrap)
+        .collect();
+    let x = solution[0];
+    let y = solution[1];
+    Coordinate { x, y }
 }

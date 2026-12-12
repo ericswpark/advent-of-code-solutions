@@ -1,0 +1,3 @@
+Seed: fstqncjw
+Password start: 1630
+Password length: 16

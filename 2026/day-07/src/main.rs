@@ -193,17 +193,18 @@ fn construct_map<'a>(
                     .count()
                     >= 2
                 {
-                    if target_coordinate.is_none() {
-                        let target_coordinate =
-                            Coordinate::between(*a_coordinate.unwrap(), *b_coordinate.unwrap());
+                    if let Some(a_coordinate) = a_coordinate
+                        && let Some(b_coordinate) = b_coordinate
+                    {
+                        let target_coordinate = Coordinate::between(*a_coordinate, *b_coordinate);
                         map.insert(target_coordinate, target);
-                    } else if a_coordinate.is_none() {
-                        let a_coordinate = Coordinate::to_left_by(
-                            *target_coordinate.unwrap(),
-                            *b_coordinate.unwrap(),
-                        );
+                    } else if let Some(target_coordinate) = target_coordinate
+                        && let Some(b_coordinate) = b_coordinate
+                    {
+                        let a_coordinate =
+                            Coordinate::to_left_by(*target_coordinate, *b_coordinate);
                         map.insert(a_coordinate, a);
-                    } else if b_coordinate.is_none() {
+                    } else {
                         let b_coordinate = Coordinate::to_right_by(
                             *a_coordinate.unwrap(),
                             *target_coordinate.unwrap(),

@@ -149,7 +149,7 @@ fn construct_map(instructions: &[Instruction]) -> BiMap<Coordinate, &str> {
                     let target_coordinate = Coordinate::between(*a_coordinate, *b_coordinate);
                     map.insert(target_coordinate, target);
                 }
-                !map.contains_right(a.as_str()) && !map.contains_right(b.as_str())
+                !(map.contains_right(a.as_str()) && map.contains_right(b.as_str()))
             }
         });
     }

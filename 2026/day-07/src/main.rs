@@ -7,7 +7,10 @@ use std::{
 use bimap::BiMap;
 
 use helpers::*;
-use z3::{Solver, ast::Int};
+use z3::{
+    Solver,
+    ast::{Ast, Int, Real},
+};
 mod tests;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -220,13 +223,13 @@ fn construct_map<'a>(
 
 fn solve_for(instructions: &[Instruction], final_target: &'static str) -> Coordinate {
     // letter, bool (x: true, y: false) -> Z3 Int
-    let mut z3_const_map: HashMap<(String, bool), Int> = HashMap::new();
+    let mut z3_const_map: HashMap<(String, bool), Real> = HashMap::new();
     let solver = Solver::new();
 
     let mut get_int_entry = |target: &str, x: bool| {
         z3_const_map
             .entry((target.to_string(), x))
-            .or_insert(Int::fresh_const(&format!(
+            .or_insert(Real::fresh_const(&format!(
                 "{}_{}",
                 target,
                 if x { 'x' } else { 'y' }
@@ -234,43 +237,51 @@ fn solve_for(instructions: &[Instruction], final_target: &'static str) -> Coordi
             .clone()
     };
 
-    let mut get_int_pair = |target: &str| (get_int_entry(target, true), get_int_entry(target, false));
+    let mut get_int_pair =
+        |target: &str| (get_int_entry(target, true), get_int_entry(target, false));
 
     for instruction in instructions {
         match &instruction {
             Instruction::At(target, coordinate) => {
                 let (target_x, target_y) = get_int_pair(target);
-                solver.assert(target_x.eq(coordinate.x));
-                solver.assert(target_y.eq(coordinate.y));
+                solver.assert(target_x.eq(Real::from_int(&Int::from_i64(coordinate.x))));
+                solver.assert(target_y.eq(Real::from_int(&Int::from_i64(coordinate.y))));
             }
             Instruction::From(target, delta, from) => {
                 let (target_x, target_y) = get_int_pair(target);
                 let (from_x, from_y) = get_int_pair(from);
-                solver.assert((&target_x - &from_x).eq(delta.x));
-                solver.assert((&target_y - &from_y).eq(delta.y));
+                solver.assert((&target_x - &from_x).eq(Real::from_int(&Int::from_i64(delta.x))));
+                solver.assert((&target_y - &from_y).eq(Real::from_int(&Int::from_i64(delta.y))));
             }
             Instruction::Between(target, a, b) => {
                 let (target_x, target_y) = get_int_pair(target);
                 let (a_x, a_y) = get_int_pair(a);
                 let (b_x, b_y) = get_int_pair(b);
 
-                solver.assert(((&a_x + &b_x)).eq(&target_x * 2));
-                solver.assert(((&a_y + &b_y)).eq(&target_y * 2));
+                solver.assert(
+                    (&a_x + &b_x)
+                        .div(Real::from_int(&Int::from_i64(2)))
+                        .eq(&target_x),
+                );
+                solver.assert(
+                    (&a_y + &b_y)
+                        .div(Real::from_int(&Int::from_i64(2)))
+                        .eq(&target_y),
+                );
             }
         }
     }
 
     let final_target_x = z3_const_map.get(&(final_target.to_string(), true)).unwrap();
-    let final_target_y = z3_const_map.get(&(final_target.to_string(), true)).unwrap();
-
-    println!("encoded all equations, asking to solve...");
+    let final_target_y = z3_const_map
+        .get(&(final_target.to_string(), false))
+        .unwrap();
 
     let solutions: Vec<_> = solver
         .solutions([final_target_x, final_target_y], false)
         .collect();
 
     if solutions.len() > 1 {
-        println!("{:?}", solutions);
         panic!("more than one solution found for {}", final_target);
     }
 
@@ -278,8 +289,7 @@ fn solve_for(instructions: &[Instruction], final_target: &'static str) -> Coordi
         .first()
         .unwrap()
         .iter()
-        .map(Int::as_i64)
-        .map(Option::unwrap)
+        .map(|i| i.to_int().simplify().as_i64().unwrap())
         .collect();
     let x = solution[0];
     let y = solution[1];

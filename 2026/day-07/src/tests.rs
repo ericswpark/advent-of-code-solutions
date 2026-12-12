@@ -13,6 +13,6 @@ mod tests {
     fn puzzle_input() {
         let input = get_input("puzzle-input.txt");
         assert_eq!(part_1(&input), "17179,18476");
-        assert_eq!(part_2(&input), "blah");
+        assert_eq!(part_2(&input), "14955,13453");
     }
 }

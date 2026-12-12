@@ -14,6 +14,17 @@ mod tests {
     fn puzzle_input() {
         let input = get_input("puzzle-input.txt");
         assert_eq!(part_1(&input), "stnqtjcnqfwjcnsn");
-        //assert_eq!(part_2(&input), "31,40");
+        assert_eq!(part_2(&input), "stfwncjtqstfwjcq");
+    }
+
+    #[test]
+    fn test_get_chunk_number() {
+        let config = Configuration {
+            seed: "abcde".to_string(),
+            length: 60,
+            start: 8,
+        };
+
+        assert_eq!(get_chunk_number(&config, 11), 4);
     }
 }

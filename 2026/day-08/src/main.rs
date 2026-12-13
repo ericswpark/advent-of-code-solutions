@@ -12,22 +12,14 @@ struct Configuration {
 aoc_main!();
 
 fn part_1(input: &[String]) -> String {
-    let configuration = build_configuration(input);
-    let pw = build_password_string(&configuration);
-    pw[(configuration.start - 1)..(configuration.start + configuration.length - 1)].to_owned()
+    let config = build_configuration(input);
+    get_password(&config)
 }
 
 fn part_2(input: &[String]) -> String {
-    let mut configuration = build_configuration(input);
-    configuration.start += 100000000000000;
-
-    ((configuration.start - 1)..(configuration.start + configuration.length - 1))
-        .into_iter()
-        .map(|i| {
-            let small_index = lower_index_num(&configuration, i);
-            configuration.seed.chars().nth(small_index).unwrap()
-        })
-        .collect()
+    let mut config = build_configuration(input);
+    config.start += 100000000000000;
+    get_password(&config)
 }
 
 const DELIMITER: &str = ": ";
@@ -42,23 +34,6 @@ fn build_configuration(input: &[String]) -> Configuration {
         start,
         length,
     }
-}
-
-fn build_password_string(config: &Configuration) -> String {
-    let mut seed = config.seed.clone();
-    let mut current_copy_iteration = 1;
-
-    while seed.len() < config.start + config.length {
-        let append_str = seed[(current_copy_iteration - 1)..(current_copy_iteration * 2 - 1)]
-            .to_owned()
-            .chars()
-            .rev()
-            .collect::<String>();
-        seed += &append_str;
-        current_copy_iteration += 1;
-    }
-
-    seed
 }
 
 fn get_chunk_number(config: &Configuration, index: usize) -> usize {
@@ -89,4 +64,14 @@ fn lower_index_num(config: &Configuration, index: usize) -> usize {
     }
 
     current_index
+}
+
+fn get_password(config: &Configuration) -> String {
+    ((config.start - 1)..(config.start + config.length - 1))
+        .into_iter()
+        .map(|i| {
+            let small_index = lower_index_num(config, i);
+            config.seed.chars().nth(small_index).unwrap()
+        })
+        .collect()
 }

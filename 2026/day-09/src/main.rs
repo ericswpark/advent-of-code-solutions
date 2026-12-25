@@ -9,16 +9,44 @@ mod tests;
 
 aoc_main!();
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Type {
-    Obstruction,
-    Damaged,
-    Vertical,
-    Horizontal,
-    LeftTopCorner,
-    RightTopCorner,
-    LeftBottomCorner,
-    RightBottomCorner,
+// Macro for map between tile type and input char
+macro_rules! tile_types {
+    ($($variant:ident => $ch: literal),* $(,)?) => {
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        enum Type {
+            $($variant),*
+        }
+
+        impl TryFrom<char> for Type {
+            type Error = &'static str;
+
+            fn try_from(c: char) -> Result<Self, Self::Error> {
+                match c {
+                    $($ch => Ok(Self::$variant),)*
+                    _ => Err("invalid map tile type"),
+                }
+            }
+        }
+
+        impl From<Type> for char {
+            fn from(t: Type) -> Self {
+                match t {
+                    $(Type::$variant => $ch,)*
+                }
+            }
+        }
+    };
+}
+
+tile_types! {
+    Obstruction => '#',
+    Damaged => '.',
+    Vertical => '|',
+    Horizontal => '-',
+    LeftTopCorner => 'F',
+    RightTopCorner => '7',
+    LeftBottomCorner => 'L',
+    RightBottomCorner => 'J',
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -59,39 +87,6 @@ impl Type {
             RightTopCorner => 7,
             LeftBottomCorner => 11,
             RightBottomCorner => 13,
-        }
-    }
-}
-
-impl TryFrom<char> for Type {
-    type Error = &'static str;
-
-    fn try_from(c: char) -> Result<Self, Self::Error> {
-        match c {
-            '#' => Ok(Obstruction),
-            '.' => Ok(Damaged),
-            '|' => Ok(Vertical),
-            '-' => Ok(Horizontal),
-            'F' => Ok(LeftTopCorner),
-            '7' => Ok(RightTopCorner),
-            'L' => Ok(LeftBottomCorner),
-            'J' => Ok(RightBottomCorner),
-            _ => Err("invalid map tile type"),
-        }
-    }
-}
-
-impl From<Type> for char {
-    fn from(t: Type) -> Self {
-        match t {
-            Obstruction => '#',
-            Damaged => '.',
-            Vertical => '|',
-            Horizontal => '-',
-            LeftTopCorner => 'F',
-            RightTopCorner => '7',
-            LeftBottomCorner => 'L',
-            RightBottomCorner => 'J',
         }
     }
 }

@@ -1,2 +1,5 @@
 # Ignore direnv
 .direnv/
+
+# Ignore macOS files
+.DS_Store

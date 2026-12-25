@@ -303,11 +303,8 @@ fn build_surefire_map(map: &mut Map) {
     }
 }
 
-fn part_1(input: &[String]) -> usize {
-    let mut map = parse_map(input);
-    build_surefire_map(&mut map);
-
-    // Calculate total print time
+// Calculate total print time from given map
+fn get_print_time(map: &Map) -> usize {
     map.0
         .iter()
         .enumerate()
@@ -318,6 +315,12 @@ fn part_1(input: &[String]) -> usize {
                 .sum::<usize>()
         })
         .sum()
+}
+
+fn part_1(input: &[String]) -> usize {
+    let mut map = parse_map(input);
+    build_surefire_map(&mut map);
+    get_print_time(&map)
 }
 
 fn part_2(input: &[String]) -> String {

@@ -6,6 +6,23 @@ I refine the solutions after submission, so if you want to see the state of the 
 
 All solutions written by yours truly, no AI/LLM assistance used.
 
+## Status
+
+| Year | Status     |
+|------|------------|
+| 2015 | ❌ (2/25)   |
+| 2016 | ❌ (0/25)   |
+| 2017 | ❌ (0/25)   |
+| 2018 | ❌ (0/25)   |
+| 2019 | ❌ (0/25)   |
+| 2020 | ❌ (0/25)   |
+| 2021 | ❌ (0/25)   |
+| 2022 | ❌ (0/25)   |
+| 2023 | ❌ (18/25)  |
+| 2024 | ❌ (8/25)   |
+| 2025 | ✅ (12/12) |
+| 2026 | ⏳ (8/12)  |
+
 ## FAQ
 
 ### Q: I don't want spoilers. / I'm attempting AoC.

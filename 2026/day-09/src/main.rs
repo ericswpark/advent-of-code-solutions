@@ -60,21 +60,15 @@ enum Direction {
 impl Type {
     // See if the given neighbor (self) is connectable given direction from origin
     fn connectable(self, direction: Direction) -> bool {
+        if self == Damaged {
+            return true;
+        }
         match direction {
             Direction::Left => [LeftTopCorner, Horizontal, LeftBottomCorner].contains(&self),
             Direction::Right => [RightTopCorner, Horizontal, RightBottomCorner].contains(&self),
             Direction::Up => [LeftTopCorner, Vertical, RightTopCorner].contains(&self),
             Direction::Down => [LeftBottomCorner, Vertical, RightBottomCorner].contains(&self),
         }
-    }
-
-    // See if the given neighbor (self) is connectable given direction from origin
-    // and the origin being a corner piece
-    fn corner_connectable(self, direction: Direction) -> bool {
-        if self == Damaged {
-            return true;
-        }
-        self.connectable(direction)
     }
 
     fn get_print_time(self) -> usize {
@@ -97,6 +91,14 @@ struct Map(Vec<Vec<Type>>);
 struct Coordinate {
     x: usize,
     y: usize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Neighbors {
+    left: Option<Type>,
+    right: Option<Type>,
+    up: Option<Type>,
+    down: Option<Type>,
 }
 
 impl Map {
@@ -136,9 +138,9 @@ impl Map {
         .collect()
     }
 
-    fn get(&self, coordinate: Coordinate) -> Option<&Type> {
+    fn get(&self, coordinate: Coordinate) -> Option<Type> {
         let Coordinate { x, y } = coordinate;
-        self.0.get(x).and_then(|row| row.get(y))
+        self.0.get(x).and_then(|row| row.get(y).copied())
     }
 
     fn set(&mut self, coordinate: Coordinate, new_type: Type) {
@@ -146,7 +148,7 @@ impl Map {
         self.0[x][y] = new_type;
     }
 
-    fn get_new_tile(&self, coordinate: Coordinate) -> Type {
+    fn get_neighbors(&self, coordinate: Coordinate) -> Neighbors {
         let Coordinate { x, y } = coordinate;
 
         let left = if y > 0 {
@@ -155,93 +157,88 @@ impl Map {
             None
         };
         let right = self.get(Coordinate { x, y: y + 1 });
-        let top = if x > 0 {
+        let up = if x > 0 {
             self.get(Coordinate { x: x - 1, y })
         } else {
             None
         };
-        let bottom = self.get(Coordinate { x: x + 1, y });
+        let down = self.get(Coordinate { x: x + 1, y });
 
-        if x == 0
-            && y == 0
-            && (bottom.unwrap().corner_connectable(Down)
-                && right.unwrap().corner_connectable(Right))
-        {
+        Neighbors {
+            left,
+            right,
+            up,
+            down,
+        }
+    }
+
+    fn get_new_tile(&self, coordinate: Coordinate) -> Type {
+        // If we have exactly two connectable neighbors, then we know what this trace was
+        let neighbors = self.get_neighbors(coordinate);
+
+        let left_connectable = neighbors.left.map_or(false, |left| left.connectable(Left));
+        let right_connectable = neighbors
+            .right
+            .map_or(false, |right| right.connectable(Right));
+        let up_connectable = neighbors.up.map_or(false, |up| up.connectable(Up));
+        let down_connectable = neighbors.down.map_or(false, |down| down.connectable(Down));
+
+        let connectable_neighbor_count = [
+            left_connectable,
+            right_connectable,
+            up_connectable,
+            down_connectable,
+        ]
+        .iter()
+        .filter(|&f| *f)
+        .count();
+
+        // Unknowable
+        if connectable_neighbor_count != 2 {
+            return Damaged;
+        }
+
+        if down_connectable && right_connectable {
             return LeftTopCorner;
         }
 
-        if x == self.0.len() - 1
-            && y == 0
-            && (top.unwrap().corner_connectable(Up) && right.unwrap().corner_connectable(Right))
-        {
+        if up_connectable && right_connectable {
             return LeftBottomCorner;
         }
 
-        if x == 0
-            && y == self.0[x].len() - 1
-            && (left.unwrap().corner_connectable(Left) && bottom.unwrap().corner_connectable(Down))
-        {
+        if left_connectable && down_connectable {
             return RightTopCorner;
         }
 
-        if x == self.0.len() - 1
-            && y == self.0[x].len() - 1
-            && (left.unwrap().corner_connectable(Left) && top.unwrap().corner_connectable(Up))
-        {
+        if left_connectable && up_connectable {
             return RightBottomCorner;
         }
 
-        // General connection cases
-        if let Some(left) = left
-            && let Some(right) = right
-            && left.connectable(Left)
-            && right.connectable(Right)
-        {
+        if left_connectable && right_connectable {
             return Horizontal;
         }
 
-        if let Some(left) = left
-            && let Some(bottom) = bottom
-            && left.connectable(Left)
-            && bottom.connectable(Down)
-        {
+        if left_connectable && down_connectable {
             return RightTopCorner;
         }
 
-        if let Some(left) = left
-            && let Some(top) = top
-            && left.connectable(Left)
-            && top.connectable(Up)
-        {
+        if left_connectable && up_connectable {
             return RightBottomCorner;
         }
 
-        if let Some(right) = right
-            && let Some(top) = top
-            && right.connectable(Right)
-            && top.connectable(Up)
-        {
+        if right_connectable && up_connectable {
             return LeftBottomCorner;
         }
 
-        if let Some(right) = right
-            && let Some(bottom) = bottom
-            && right.connectable(Right)
-            && bottom.connectable(Down)
-        {
+        if right_connectable && down_connectable {
             return LeftTopCorner;
         }
 
-        if let Some(top) = top
-            && let Some(bottom) = bottom
-            && top.connectable(Up)
-            && bottom.connectable(Down)
-        {
+        if up_connectable && down_connectable {
             return Vertical;
         }
 
-        // We don't know
-        Damaged
+        unreachable!("ran out of neighbor cases, this is not possible?")
     }
 }
 
@@ -252,7 +249,7 @@ fn part_1(input: &[String]) -> usize {
     while !queue.is_empty() {
         // Take out one from queue to evaluate
         let current_tile_coordinate = queue.pop_front().unwrap();
-        let current_tile = *map.get(current_tile_coordinate).unwrap();
+        let current_tile = map.get(current_tile_coordinate).unwrap();
 
         // Check neighbors and see which ones connect
         let new_tile = map.get_new_tile(current_tile_coordinate);
@@ -265,7 +262,7 @@ fn part_1(input: &[String]) -> usize {
                 .iter()
                 .filter(|&c| {
                     let tile = map.get(*c);
-                    tile.is_some() && *tile.unwrap() == Damaged
+                    tile.is_some() && tile.unwrap() == Damaged
                 })
                 .for_each(|&c| queue.push_back(c));
         }

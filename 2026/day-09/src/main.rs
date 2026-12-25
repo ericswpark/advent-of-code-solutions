@@ -119,9 +119,9 @@ impl Map {
 
         [
             (x.checked_sub(1), Some(y)),
-            (x.checked_sub(1), y.checked_sub(1)),
+            (Some(x), y.checked_sub(1)),
             (Some(x), y.checked_add(1)),
-            (x.checked_add(1), y.checked_add(1)),
+            (x.checked_add(1), Some(y)),
         ]
         .iter()
         .map(|(x, y)| {
@@ -173,17 +173,17 @@ impl Map {
     }
 
     fn get_new_tile(&self, coordinate: Coordinate) -> Type {
-        // If we have exactly two connectable neighbors, then we know what this trace was
         let neighbors = self.get_neighbors(coordinate);
 
-        let left_connectable = neighbors.left.map_or(false, |left| left.connectable(Left));
-        let right_connectable = neighbors
+        let mut left_connectable = neighbors.left.map_or(false, |left| left.connectable(Left));
+        let mut right_connectable = neighbors
             .right
             .map_or(false, |right| right.connectable(Right));
-        let up_connectable = neighbors.up.map_or(false, |up| up.connectable(Up));
-        let down_connectable = neighbors.down.map_or(false, |down| down.connectable(Down));
+        let mut up_connectable = neighbors.up.map_or(false, |up| up.connectable(Up));
+        let mut down_connectable = neighbors.down.map_or(false, |down| down.connectable(Down));
 
-        let connectable_neighbor_count = [
+        // We have more than 2 connectable neighbors
+        if [
             left_connectable,
             right_connectable,
             up_connectable,
@@ -191,10 +191,44 @@ impl Map {
         ]
         .iter()
         .filter(|&f| *f)
-        .count();
+        .count()
+            > 2
+        {
+            // If we can ignore the damaged ones and get the count down to 2, we can connect this trace
+            if let Some(left) = neighbors.left
+                && left == Damaged
+            {
+                left_connectable = false;
+            }
+            if let Some(right) = neighbors.right
+                && right == Damaged
+            {
+                right_connectable = false;
+            }
+            if let Some(up) = neighbors.up
+                && up == Damaged
+            {
+                up_connectable = false;
+            }
+            if let Some(down) = neighbors.down
+                && down == Damaged
+            {
+                down_connectable = false;
+            }
+        }
 
         // Unknowable
-        if connectable_neighbor_count != 2 {
+        if [
+            left_connectable,
+            right_connectable,
+            up_connectable,
+            down_connectable,
+        ]
+        .iter()
+        .filter(|&f| *f)
+        .count()
+            != 2
+        {
             return Damaged;
         }
 
@@ -267,9 +301,6 @@ fn part_1(input: &[String]) -> usize {
                 .for_each(|&c| queue.push_back(c));
         }
     }
-
-    println!("finished map:");
-    map.print();
 
     // Calculate total print time
     map.0

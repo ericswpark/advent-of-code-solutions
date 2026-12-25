@@ -276,8 +276,8 @@ impl Map {
     }
 }
 
-fn part_1(input: &[String]) -> usize {
-    let mut map = parse_map(input);
+// First fill out the map using part 1 logic: tiles that *must* be a certain piece
+fn build_surefire_map(map: &mut Map) {
     let mut queue = build_initial_queue(&map);
 
     while !queue.is_empty() {
@@ -301,6 +301,11 @@ fn part_1(input: &[String]) -> usize {
                 .for_each(|&c| queue.push_back(c));
         }
     }
+}
+
+fn part_1(input: &[String]) -> usize {
+    let mut map = parse_map(input);
+    build_surefire_map(&mut map);
 
     // Calculate total print time
     map.0

@@ -126,9 +126,9 @@ impl Map {
 
     fn get_damaged_count(&self) -> usize {
         self.0
-        .iter()
-        .map(|row| row.iter().filter(|&t| *t == Damaged).count())
-        .sum()
+            .iter()
+            .map(|row| row.iter().filter(|&t| *t == Damaged).count())
+            .sum()
     }
 
     fn get_valid_neighbor_indices(&self, coordinate: Coordinate) -> Vec<Coordinate> {
@@ -351,7 +351,6 @@ impl Map {
 
             // Find which damaged spot it ends out of
             let damaged_ending = self.trace(coordinate, non_damaged_neighbor.1);
-            println!("damaged ending is {:?}", damaged_ending);
 
             // If the damaged spot we came out of is our neighbor, connecting there would cause a loop
             // So exclude it from consideration
@@ -371,18 +370,12 @@ impl Map {
                 right_connectable,
                 up_connectable,
                 down_connectable,
-            )) == 3 {
-                println!("not solvable yet, skipping..");
+            )) == 3
+            {
                 return self.get(coordinate).unwrap();
             }
         }
 
-        println!("getting new shape with following: {:?}", (
-            left_connectable,
-            right_connectable,
-            up_connectable,
-            down_connectable,
-        ));
         self.get_new_shape_from_conditions((
             left_connectable,
             right_connectable,
@@ -463,7 +456,9 @@ fn build_surefire_map(map: &mut Map) {
         let current_tile = map.get(current_tile_coordinate).unwrap();
 
         // Perhaps a previous iteration already solved this
-        if current_tile != Damaged { continue; }
+        if current_tile != Damaged {
+            continue;
+        }
 
         // Check neighbors and see which ones connect
         let new_tile = map.get_new_tile(current_tile_coordinate);
@@ -493,10 +488,9 @@ fn build_tracked_map(map: &mut Map) {
         let current_tile = map.get(current_tile_coordinate).unwrap();
 
         // Perhaps a previous iteration already solved this
-        if current_tile != Damaged { continue; }
-
-        println!("queue has {} entries, working...", queue.len());
-        println!("Current coordinate: {:?}", current_tile_coordinate);
+        if current_tile != Damaged {
+            continue;
+        }
 
         // Check neighbors and see which ones connect
         let new_tile = map.track_new_tile(current_tile_coordinate);
@@ -512,12 +506,7 @@ fn build_tracked_map(map: &mut Map) {
                     tile.is_some() && tile.unwrap() == Damaged
                 })
                 .for_each(|&c| queue.push_back(c));
-            println!("found new shape");
-        } else {
-            println!("failed to find shape");
         }
-
-        map.print();
     }
 }
 
@@ -545,10 +534,7 @@ fn part_2(input: &[String]) -> usize {
     let mut map = parse_map(input);
 
     while map.get_damaged_count() != 0 {
-        println!("surefire strat start");
         build_surefire_map(&mut map);
-
-        println!("tracked strat start");
         build_tracked_map(&mut map);
     }
 

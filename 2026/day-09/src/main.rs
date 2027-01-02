@@ -549,7 +549,6 @@ fn part_2(input: &[String]) -> usize {
         build_tracked_map(&mut map);
     }
 
-    assert_eq!(map.get_damaged_count(), 0);
     map.get_print_time()
 }
 

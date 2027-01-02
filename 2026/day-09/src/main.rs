@@ -144,6 +144,18 @@ impl Map {
             .sum()
     }
 
+    fn get_damaged_queue(&self) -> VecDeque<Coordinate> {
+        let mut queue = VecDeque::new();
+        self.0.iter().enumerate().for_each(|(x, row)| {
+            row.iter().enumerate().for_each(|(y, &tile)| {
+                if tile == Damaged {
+                    queue.push_back(Coordinate { x, y });
+                }
+            });
+        });
+        queue
+    }
+
     fn get_valid_neighbor_indices(&self, coordinate: Coordinate) -> Vec<Coordinate> {
         let Coordinate { x, y } = coordinate;
 
@@ -461,7 +473,7 @@ impl Map {
 
 // First fill out the map using part 1 logic: tiles that *must* be a certain piece
 fn build_surefire_map(map: &mut Map) {
-    let mut queue = build_initial_queue(&map);
+    let mut queue = map.get_damaged_queue();
 
     while !queue.is_empty() {
         // Take out one from queue to evaluate
@@ -493,7 +505,7 @@ fn build_surefire_map(map: &mut Map) {
 
 // Part 2 strat to fill the rest of the map
 fn build_tracked_map(map: &mut Map) {
-    let mut queue = build_initial_queue(&map);
+    let mut queue = map.get_damaged_queue();
 
     while !queue.is_empty() {
         // Take out one from queue to evaluate
@@ -546,16 +558,4 @@ fn parse_map(input: &[String]) -> Map {
         .iter()
         .map(|line| line.chars().map(|c| Type::try_from(c).unwrap()).collect())
         .collect())
-}
-
-fn build_initial_queue(map: &Map) -> VecDeque<Coordinate> {
-    let mut queue = VecDeque::new();
-    map.0.iter().enumerate().for_each(|(x, row)| {
-        row.iter().enumerate().for_each(|(y, &tile)| {
-            if tile == Damaged {
-                queue.push_back(Coordinate { x, y });
-            }
-        });
-    });
-    queue
 }

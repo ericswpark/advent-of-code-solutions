@@ -131,6 +131,19 @@ impl Map {
             .sum()
     }
 
+    fn get_print_time(&self) -> usize {
+        self.0
+            .iter()
+            .enumerate()
+            .map(|(x, row)| {
+                row.iter()
+                    .enumerate()
+                    .map(|(y, tile)| tile.get_print_time() * (1 + x + 1000 * y))
+                    .sum::<usize>()
+            })
+            .sum()
+    }
+
     fn get_valid_neighbor_indices(&self, coordinate: Coordinate) -> Vec<Coordinate> {
         let Coordinate { x, y } = coordinate;
 
@@ -510,24 +523,10 @@ fn build_tracked_map(map: &mut Map) {
     }
 }
 
-// Calculate total print time from given map
-fn get_print_time(map: &Map) -> usize {
-    map.0
-        .iter()
-        .enumerate()
-        .map(|(x, row)| {
-            row.iter()
-                .enumerate()
-                .map(|(y, tile)| tile.get_print_time() * (1 + x + 1000 * y))
-                .sum::<usize>()
-        })
-        .sum()
-}
-
 fn part_1(input: &[String]) -> usize {
     let mut map = parse_map(input);
     build_surefire_map(&mut map);
-    get_print_time(&map)
+    map.get_print_time()
 }
 
 fn part_2(input: &[String]) -> usize {
@@ -539,7 +538,7 @@ fn part_2(input: &[String]) -> usize {
     }
 
     assert_eq!(map.get_damaged_count(), 0);
-    get_print_time(&map)
+    map.get_print_time()
 }
 
 fn parse_map(input: &[String]) -> Map {
